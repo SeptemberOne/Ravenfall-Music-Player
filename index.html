@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ravenfall Music Player</title>
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle Atmospheric Glow Blended Over Steam Dark Slate -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+
+  <!-- Hidden Fallback File Inputs (for browser preview) -->
+  <input id="fileInput" type="file" multiple accept=".mp3,.wav,.flac,.m4a,.ogg,audio/*" hidden />
+  <input id="folderInput" type="file" webkitdirectory directory multiple accept=".mp3,.wav,.flac,.m4a,.ogg,audio/*" hidden />
+
+  <div class="app-shell">
+    <!-- Custom Frameless Steam-Style Top Navigation Bar -->
+    <header class="top-bar drag-region">
+      <div class="top-left">
+        <div class="brand no-drag" id="brandToggleSidebar" title="Toggle Library Sidebar">
+          <img src="assets/icon.png" class="brand-icon" alt="" />
+          <span class="brand-name">RAVENFALL</span>
+        </div>
+
+        <nav class="nav-tabs no-drag" role="tablist" aria-label="Main navigation">
+          <button class="nav-tab active" data-view="now-playing" role="tab" aria-selected="true">NOW PLAYING</button>
+          <button class="nav-tab" data-view="library" role="tab" aria-selected="false">LIBRARY</button>
+          <button class="nav-tab" data-view="playlists" role="tab" aria-selected="false">PLAYLISTS</button>
+        </nav>
+      </div>
+
+      <div class="top-right no-drag">
+        <!-- Global Search Bar -->
+        <div class="global-search">
+          <svg class="search-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search tracks, artists, albums..." autocomplete="off" spellcheck="false" />
+          <button class="search-clear" id="searchClearBtn" title="Clear search" hidden>&times;</button>
+        </div>
+
+        <!-- Sleep Timer Pill -->
+        <button class="icon-btn sleep-badge-btn" id="sleepIndicator" title="Sleep timer active" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="sleepIndicatorText">15:00</span>
+        </button>
+
+        <button class="icon-btn" id="addFilesBtn" title="Add audio files">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="miniPlayerBtn" title="Toggle floating Mini-Player">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <rect x="11" y="11" width="9" height="7" rx="1" fill="currentColor" opacity="0.45"></rect>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="settingsToggleBtn" title="Equalizer, Sleep Timer & Settings" aria-expanded="false" aria-controls="settingsPopover">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <!-- Custom Windows Titlebar Controls -->
+        <div class="win-controls" id="winControls">
+          <button class="win-btn" id="winMinBtn" title="Minimize" aria-label="Minimize">
+            <svg viewBox="0 0 12 12" width="11" height="11"><rect y="5.5" width="12" height="1" fill="currentColor"></rect></svg>
+          </button>
+          <button class="win-btn" id="winMaxBtn" title="Maximize / Restore" aria-label="Maximize">
+            <svg id="iconWinMax" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="1" width="10" height="10"></rect></svg>
+            <svg id="iconWinRestore" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.1" hidden>
+              <rect x="1" y="3" width="8" height="8"></rect>
+              <path d="M3 3V1h8v8h-2"></path>
+            </svg>
+          </button>
+          <button class="win-btn win-close" id="winCloseBtn" title="Close to Tray" aria-label="Close">
+            <svg viewBox="0 0 12 12" width="11" height="11" stroke="currentColor" stroke-width="1.3"><line x1="1.5" y1="1.5" x2="10.5" y2="10.5"></line><line x1="10.5" y1="1.5" x2="1.5" y2="10.5"></line></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Steam Workspace -->
+    <div class="workspace">
+      <!-- Left Collapsible Sidebar (Steam Games List Style) -->
+      <aside class="sidebar" id="sidebar" aria-label="Track Library">
+        <div class="sidebar-top">
+          <div class="sidebar-filters">
+            <button class="filter-chip active" data-filter="all">ALL</button>
+            <button class="filter-chip" data-filter="favorites">FAVORITES</button>
+            <button class="filter-chip" data-filter="recent">RECENT</button>
+          </div>
+          <button class="panel-icon-btn" id="openFolderBtn" title="Add music folder">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              <line x1="12" y1="11" x2="12" y2="17"></line>
+              <line x1="9" y1="14" x2="15" y2="14"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sidebar-section-label">
+          <span id="sidebarLabel">TRACKS</span>
+          <span id="sidebarCount">0</span>
+        </div>
+
+        <div class="sidebar-scroll">
+          <ul class="steam-list" id="libraryList"></ul>
+          <div class="sidebar-empty" id="sidebarEmpty">
+            <p>Library is empty</p>
+            <span>Drop audio files or add a folder to build your collection.</span>
+          </div>
+        </div>
+      </aside>
+      <div class="sidebar-resizer" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" title="Drag to resize (double-click to reset)"></div>
+
+      <!-- Center Main Stage -->
+      <main class="main-stage" id="mainStage">
+        <!-- VIEW 1: NOW PLAYING (Steam Hero Header + Album Art Stage) -->
+        <section class="view-panel" id="viewNowPlaying">
+          <!-- Empty State -->
+          <div class="empty-state" id="emptyState">
+            <div class="empty-emblem">
+              <div class="empty-pulse"></div>
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+            </div>
+            <h1 class="empty-title">Drop your music into Ravenfall</h1>
+            <p class="empty-subtitle">Drag individual audio files or entire music folders here. Watched folders and playlists persist automatically on disk.</p>
+            <div class="format-badges">
+              <span>MP3</span><span>FLAC</span><span>WAV</span><span>M4A</span><span>OGG</span>
+            </div>
+            <div class="empty-actions">
+              <button class="steam-btn primary" id="emptyBrowseFolder">Add Music Folder</button>
+              <button class="steam-btn" id="emptyBrowseFiles">Choose Files</button>
+            </div>
+          </div>
+
+          <!-- Active Now Playing Hero + Stage -->
+          <div class="now-playing-wrap" id="nowPlaying" hidden>
+            <!-- Compact Steam Hero Banner -->
+            <div class="hero-banner">
+              <div class="hero-backdrop" id="heroBackdrop"></div>
+              <div class="hero-gradient"></div>
+              <div class="hero-content">
+                <div class="hero-info">
+                  <h1 class="hero-title" id="trackTitle">—</h1>
+                  <div class="hero-meta-row">
+                    <div class="hero-subtitle">
+                      <span id="trackArtist">—</span>
+                      <span class="dot-sep" id="heroAlbumSep" hidden>&bull;</span>
+                      <span id="trackAlbum" hidden></span>
+                    </div>
+                    <div class="hero-badges">
+                      <span class="meta-badge accent" id="heroFormatBadge">MP3</span>
+                      <span class="meta-badge" id="heroBitrateBadge" hidden>320 KBPS</span>
+                      <span class="meta-badge" id="heroGenreBadge" hidden></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="hero-actions">
+                  <button class="steam-btn primary compact" id="heroPlayBtn" title="Stopped — click to play (Space)" aria-label="Play">
+                    <svg id="heroPlayIcon" class="btn-state-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: block; width: 16px; height: 16px; fill: currentColor;"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"></rect></svg>
+                    <span id="heroPlayLabel">PLAY</span>
+                  </button>
+                  <button class="steam-btn compact" id="heroQueueBtn">ADD TO QUEUE</button>
+                  <button class="steam-btn compact icon-only" id="heroFavBtn" title="Favorite track">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                  </button>
+                  <button class="steam-btn compact icon-only" id="heroPlaylistBtn" title="Add to playlist">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage Display Area (Album Art Centerpiece) -->
+            <div class="stage-showcase">
+              <div class="visual-container" id="visualContainer">
+                <div class="art-frame" id="artFrame">
+                  <img id="albumArtImg" alt="Album artwork" hidden />
+                  <div class="art-fallback" id="artFallback">
+                    <svg viewBox="0 0 24 24" width="84" height="84" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18V5l12-2v13"></path>
+                      <circle cx="6" cy="18" r="3"></circle>
+                      <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: LIBRARY (Steam Grid View of Albums & Folders) -->
+        <section class="view-panel" id="viewLibrary" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">LIBRARY</h2>
+              <p class="view-sub" id="librarySummary">0 albums &bull; 0 tracks</p>
+            </div>
+            <div class="view-actions">
+              <button class="steam-btn" id="libRescanBtn">Rescan Folders</button>
+              <button class="steam-btn primary" id="libAddFolderBtn">+ Add Folder</button>
+            </div>
+          </div>
+
+          <div class="watched-folders" id="watchedFoldersBar" hidden></div>
+
+          <div class="album-grid" id="albumGrid"></div>
+
+          <div class="stage-empty-inline" id="libraryGridEmpty">
+            <p>No albums or folders yet</p>
+            <span>Add a music folder to browse your collection in Steam-style cover grid view.</span>
+          </div>
+        </section>
+
+        <!-- VIEW 3: PLAYLISTS -->
+        <section class="view-panel" id="viewPlaylists" hidden>
+          <div id="playlistIndex">
+            <div class="view-header">
+              <div>
+                <h2 class="view-title">PLAYLISTS</h2>
+                <p class="view-sub">Custom collections saved directly to disk</p>
+              </div>
+              <button class="steam-btn primary" id="createPlaylistBtn">+ New Playlist</button>
+            </div>
+            <div class="playlist-grid" id="playlistGrid"></div>
+            <div class="stage-empty-inline" id="playlistsEmpty">
+              <p>No playlists yet</p>
+              <span>Create a playlist to organize your favorite tracks.</span>
+            </div>
+          </div>
+
+          <div id="playlistDetail" hidden>
+            <div class="view-header">
+              <div class="playlist-detail-head">
+                <button class="icon-btn" id="backToPlaylistsBtn" title="Back to playlists">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div>
+                  <h2 class="view-title" id="playlistDetailTitle">PLAYLIST</h2>
+                  <p class="view-sub" id="playlistDetailCount">0 tracks</p>
+                </div>
+              </div>
+              <div class="view-actions">
+                <button class="steam-btn primary" id="playPlaylistBtn">Play All</button>
+                <button class="steam-btn" id="addCurrentToPlaylistBtn">Add Current</button>
+                <button class="steam-btn" id="renamePlaylistBtn">Rename</button>
+                <button class="steam-btn danger" id="deletePlaylistBtn">Delete</button>
+              </div>
+            </div>
+            <ul class="detail-track-list" id="playlistTrackList"></ul>
+            <div class="stage-empty-inline" id="playlistDetailEmpty">
+              <p>This playlist is empty</p>
+              <span>Add tracks from the hero bar or the Up Next queue.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Collapsible Right Queue Drawer -->
+      <aside class="queue-drawer collapsed" id="queueDrawer" aria-label="Up Next Queue">
+        <div class="drawer-header">
+          <div>
+            <h3>UP NEXT</h3>
+            <span id="queueCountLabel">0 tracks</span>
+          </div>
+          <button class="text-btn" id="clearQueueBtn">Clear</button>
+        </div>
+        <div class="drawer-scroll">
+          <ul class="steam-list" id="queueList"></ul>
+          <div class="sidebar-empty" id="queueEmpty">
+            <p>Queue is empty</p>
+            <span>Play a track or drop files here to add them.</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Glassmorphic Steam Transport Bar -->
+    <footer class="player-bar">
+      <!-- Precision Full-Width Scrub Bar -->
+      <div class="scrub-container" id="scrubContainer" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="scrub-track">
+          <div class="scrub-fill" id="scrubFill"></div>
+        </div>
+        <div class="scrub-thumb" id="scrubThumb"></div>
+        <div class="scrub-tooltip" id="scrubTooltip" hidden>0:00</div>
+      </div>
+
+      <div class="controls-row">
+        <!-- Left: Mini Track Info -->
+        <div class="bar-left">
+          <div class="bar-thumb" id="barThumb">
+            <img id="barArtImg" alt="" hidden />
+            <svg id="barArtFallback" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </div>
+          <div class="bar-meta">
+            <div class="bar-title" id="barTitle">Nothing Playing</div>
+            <div class="bar-artist" id="barArtist">Ravenfall Music Player</div>
+          </div>
+          <button class="ctrl-btn fav-mini" id="barFavBtn" title="Favorite">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Center: Transport Controls -->
+        <div class="bar-center">
+          <div class="transport-buttons">
+            <button class="ctrl-btn" id="shuffleBtn" title="Shuffle (S)" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+            </button>
+
+            <button class="ctrl-btn" id="prevBtn" title="Previous">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path></svg>
+            </button>
+
+            <button class="play-btn" id="playPauseBtn" title="Stopped — click to play (Space)" aria-label="Play">
+              <svg id="mainPlayIcon" class="btn-state-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="display: block; width: 18px; height: 18px; fill: currentColor;"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"></rect></svg>
+            </button>
+
+            <button class="ctrl-btn" id="nextBtn" title="Next">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6v12z"></path></svg>
+            </button>
+
+            <button class="ctrl-btn repeat-btn" id="repeatBtn" title="Repeat: Off (R)" data-mode="off">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span class="repeat-one-badge" id="repeatOneBadge" hidden>1</span>
+            </button>
+          </div>
+          <div class="time-row">
+            <span id="currentTime">0:00</span>
+            <span class="time-sep">/</span>
+            <span id="totalDuration">0:00</span>
+          </div>
+        </div>
+
+        <!-- Right: Queue, Volume -->
+        <div class="bar-right">
+          <button class="ctrl-btn" id="queueToggleBtn" title="Toggle Up Next Queue (Q)" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"></circle>
+              <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"></circle>
+              <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+
+          <button class="ctrl-btn" id="muteBtn" title="Mute (M)">
+            <svg id="volIconHigh" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="volIconLow" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <svg id="volIconMute" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <input type="range" id="volumeSlider" class="range-slider volume-slider" min="0" max="1" step="0.01" value="0.85" aria-label="Volume" />
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings / EQ / Sleep Timer Popover -->
+  <div class="popover" id="settingsPopover" role="dialog" aria-label="Audio Settings" hidden>
+    <div class="popover-tabs">
+      <button class="popover-tab active" data-ptab="eq">EQUALIZER</button>
+      <button class="popover-tab" data-ptab="sleep">SLEEP</button>
+      <button class="popover-tab" data-ptab="more">MORE</button>
+      <button class="popover-tab" data-ptab="about">ABOUT</button>
+    </div>
+
+    <div class="popover-panel" id="ptab-eq">
+      <div class="eq-presets" id="eqPresets">
+        <button class="preset-chip active" data-preset="flat">Flat</button>
+        <button class="preset-chip" data-preset="bass">Bass Boost</button>
+        <button class="preset-chip" data-preset="vocal">Vocal</button>
+        <button class="preset-chip" data-preset="electronic">Electronic</button>
+        <button class="preset-chip" data-preset="acoustic">Acoustic</button>
+        <button class="preset-chip" data-preset="late">Late Night</button>
+      </div>
+      <div class="eq-bands">
+        <div class="eq-band"><span class="eq-db" id="eqVal0">0</span><input type="range" class="eq-slider" data-band="0" min="-12" max="12" step="0.5" value="0" /><span class="eq-freq">60</span></div>
+        <div class="eq-band"><span class="eq-db" id="eqVal1">0</span><input type="range" class="eq-slider" data-band="1" min="-12" max="12" step="0.5" value="0" /><span class="eq-freq">230</span></div>
+        <div class="eq-band"><span class="eq-db" id="eqVal2">0</span><input type="range" class="eq-slider" data-band="2" min="-12" max="12" step="0.5" value="0" /><span class="eq-freq">910</span></div>
+        <div class="eq-band"><span class="eq-db" id="eqVal3">0</span><input type="range" class="eq-slider" data-band="3" min="-12" max="12" step="0.5" value="0" /><span class="eq-freq">3.6k</span></div>
+        <div class="eq-band"><span class="eq-db" id="eqVal4">0</span><input type="range" class="eq-slider" data-band="4" min="-12" max="12" step="0.5" value="0" /><span class="eq-freq">14k</span></div>
+      </div>
+    </div>
+
+    <div class="popover-panel" id="ptab-sleep" hidden>
+      <p class="popover-desc">Playback fades out gently and pauses automatically when the timer ends.</p>
+      <div class="sleep-grid" id="sleepGrid">
+        <button class="sleep-option active" data-minutes="0">Off</button>
+        <button class="sleep-option" data-minutes="15">15 min</button>
+        <button class="sleep-option" data-minutes="30">30 min</button>
+        <button class="sleep-option" data-minutes="45">45 min</button>
+        <button class="sleep-option" data-minutes="60">60 min</button>
+        <button class="sleep-option" data-minutes="-1">End of track</button>
+      </div>
+      <div class="sleep-status" id="sleepStatus" hidden>
+        <span>Timer active: <strong id="sleepRemaining">00:00</strong></span>
+        <button class="text-btn" id="cancelSleepBtn">Cancel</button>
+      </div>
+    </div>
+
+    <div class="popover-panel" id="ptab-more" hidden>
+      <div class="setting-row">
+        <span>Seek step</span>
+        <div class="segmented" id="seekStepControl">
+          <button data-step="5" class="active">5s</button>
+          <button data-step="10">10s</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>Library Folders</span>
+        <button class="text-btn" id="addFolderFromSettings">Add Folder</button>
+      </div>
+      <div class="shortcuts-list">
+        <div class="shortcut-row"><span>Play / Pause</span><kbd>Space</kbd></div>
+        <div class="shortcut-row"><span>Seek back / forward</span><kbd>&larr;</kbd> <kbd>&rarr;</kbd></div>
+        <div class="shortcut-row"><span>Volume up / down</span><kbd>&uarr;</kbd> <kbd>&darr;</kbd></div>
+        <div class="shortcut-row"><span>Mute</span><kbd>M</kbd></div>
+        <div class="shortcut-row"><span>Shuffle / Repeat</span><kbd>S</kbd> <kbd>R</kbd></div>
+        <div class="shortcut-row"><span>Toggle Queue</span><kbd>Q</kbd></div>
+      </div>
+    </div>
+
+    <div class="popover-panel" id="ptab-about" hidden>
+      <div class="about-card">
+        <img src="assets/icon.png" class="about-icon" alt="Ravenfall Music Player" />
+        <div class="about-name">Ravenfall Music Player</div>
+        <div class="about-version" id="aboutVersion">v1.0.0</div>
+        <p class="about-credit">
+          Developed by
+          <a href="https://ravenfall.uk" class="about-link" id="ravenfallLink" target="_blank" rel="noopener noreferrer">Ravenfall Technologies</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add-to-Playlist Context Menu -->
+  <div class="context-menu" id="playlistMenu" hidden></div>
+
+  <!-- Modal Dialog (Create / Rename Playlist) -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 class="modal-title" id="modalTitle">New Playlist</h3>
+      <input type="text" id="modalInput" class="modal-input" placeholder="Playlist name..." maxlength="60" />
+      <div class="modal-actions">
+        <button class="steam-btn" id="modalCancelBtn">Cancel</button>
+        <button class="steam-btn primary" id="modalConfirmBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Window Drag-and-Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-overlay-inner" id="dropSingleZone">
+      <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      <p>Drop to play in Ravenfall</p>
+      <span>MP3, FLAC, WAV, M4A, OGG &amp; entire folders</span>
+    </div>
+    <div class="drop-split-zones" id="dropSplitZones" hidden>
+      <div class="drop-zone" data-action="play">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"></path></svg>
+        <p>Play Now</p>
+        <span>Start playing &amp; replace Up Next queue</span>
+      </div>
+      <div class="drop-zone" data-action="queue">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <p>Add to Queue</p>
+        <span>Keep playing &amp; append tracks</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/metadata.js"></script>
+  <script src="js/audioEngine.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+  "name": "ravenfall-music-player",
+  "version": "1.0.0",
+  "description": "Ravenfall Music Player — Sleek modern standalone desktop audio player",
+  "main": "main.js",
+  "author": "Ravenfall",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder --win",
+    "build:nsis": "electron-builder --win nsis",
+    "build:portable": "electron-builder --win portable",
+    "build:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ravenfall.musicplayer",
+    "productName": "Ravenfall Music Player",
+    "copyright": "Copyright © 2026 Ravenfall",
+    "icon": "assets/icon.ico",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "mini.html",
+      "styles.css",
+      "mini.css",
+      "js/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "executableName": "RavenfallMusicPlayer",
+      "icon": "assets/icon.ico",
+      "artifactName": "Ravenfall-Music-Player-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ravenfall Music Player",
+      "artifactName": "Ravenfall-Music-Player-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "RavenfallMusicPlayer-Portable.${ext}"
+    },
+    "fileAssociations": [
+      {
+        "ext": "mp3",
+        "name": "MP3 Audio File",
+        "role": "Viewer",
+        "icon": "assets/icon.ico"
+      },
+      {
+        "ext": "flac",
+        "name": "FLAC Audio File",
+        "role": "Viewer",
+        "icon": "assets/icon.ico"
+      },
+      {
+        "ext": "wav",
+        "name": "WAV Audio File",
+        "role": "Viewer",
+        "icon": "assets/icon.ico"
+      },
+      {
+        "ext": "m4a",
+        "name": "M4A Audio File",
+        "role": "Viewer",
+        "icon": "assets/icon.ico"
+      },
+      {
+        "ext": "ogg",
+        "name": "OGG Audio File",
+        "role": "Viewer",
+        "icon": "assets/icon.ico"
+      }
+    ]
+  },
+  "allowScripts": {
+    "electron@35.7.5": true
+  }
+}
