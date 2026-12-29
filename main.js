@@ -241,16 +241,24 @@ function createMainWindow() {
     }
   });
 
-  mainWindow.on('close', (e) => {
-    // Minimize cleanly to tray if not explicitly quitting
-    if (!isQuitting && tray) {
-      e.preventDefault();
-      mainWindow.hide();
+  mainWindow.on('close', () => {
+    isQuitting = true;
+    app.isQuitting = true;
+    if (miniWindow && !miniWindow.isDestroyed()) {
+      miniWindow.destroy();
+      miniWindow = null;
+    }
+    if (tray) {
+      tray.destroy();
+      tray = null;
     }
   });
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    if (isQuitting) {
+      app.quit();
+    }
   });
 
   if (process.argv.includes('--dev')) {
@@ -395,7 +403,17 @@ function registerIpcHandlers() {
   });
 
   ipcMain.on('window:close', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+    isQuitting = true;
+    app.isQuitting = true;
+    if (miniWindow && !miniWindow.isDestroyed()) {
+      miniWindow.destroy();
+      miniWindow = null;
+    }
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
+    app.quit();
   });
 
   ipcMain.on('window:show-main', () => showMainWindow());
@@ -533,6 +551,15 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     isQuitting = true;
+    app.isQuitting = true;
+    if (miniWindow && !miniWindow.isDestroyed()) {
+      miniWindow.destroy();
+      miniWindow = null;
+    }
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
   });
 
   app.on('window-all-closed', () => {
