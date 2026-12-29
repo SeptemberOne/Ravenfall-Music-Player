@@ -157,11 +157,30 @@ body.is-playing .brand-icon {
   box-shadow: 0 0 12px rgba(26, 159, 255, 0.48);
 }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1;
+  gap: 2px;
+}
+
 .brand-name {
   font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.12em;
+  line-height: 1;
   color: var(--text-primary);
+  transform: translateY(-0.5px);
+}
+
+.brand-subtitle {
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: var(--steam-sky);
+  opacity: 0.85;
 }
 
 .nav-tabs {
