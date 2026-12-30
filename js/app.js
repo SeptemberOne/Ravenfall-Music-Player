@@ -10,12 +10,13 @@
 
   const state = {
     view: 'now-playing',       // 'now-playing' | 'library' | 'playlists'
-    sidebarFilter: 'all',      // 'all' | 'favorites' | 'recent'
+    sidebarFilter: 'current',  // 'current' | 'favorites'
     sidebarOpen: true,
     queueOpen: false,
     searchQuery: '',
     watchedFolders: [],
     library: [],               // persistent disk-backed tracks (or session tracks in browser)
+    sessionTrackPaths: [],     // in-memory only; starts empty on every app launch
     queue: [],                 // active Up Next queue (references library track objects)
     currentTrack: null,        // currently loaded track object
     playlists: [],             // [{ id, name, trackPaths: [] }]
@@ -58,6 +59,8 @@
     sidebarCount: $('sidebarCount'),
     libraryList: $('libraryList'),
     sidebarEmpty: $('sidebarEmpty'),
+    sidebarEmptyTitle: $('sidebarEmptyTitle'),
+    sidebarEmptySub: $('sidebarEmptySub'),
 
     searchInput: $('searchInput'),
     searchClearBtn: $('searchClearBtn'),
@@ -151,6 +154,7 @@
     repeatOneBadge: $('repeatOneBadge'),
     muteBtn: $('muteBtn'),
     volumeSlider: $('volumeSlider'),
+    volumePercent: $('volumePercent'),
     volIconHigh: $('volIconHigh'),
     volIconLow: $('volIconLow'),
     volIconMute: $('volIconMute'),
@@ -366,7 +370,13 @@
       addedTracks.push(track);
     }
 
-    if (!addedTracks.length) return;
+    // Track every imported/loaded/added path in this session's Current list
+    addSessionTracks(cleanPaths, false);
+
+    if (!addedTracks.length) {
+      renderSidebar();
+      return;
+    }
 
     const shouldPlay = mode === 'play' || (mode === 'auto' && !state.currentTrack);
     if (shouldPlay) {
@@ -443,6 +453,7 @@
     }));
 
     state.library.push(...added);
+    addSessionTracks(added.map((t) => t.path), false);
     const shouldPlay = mode === 'play' || (mode === 'auto' && !state.currentTrack);
     if (shouldPlay) {
       state.queue = [...added];
@@ -619,6 +630,7 @@
     state.currentTrack = track;
     state.settings.lastTrackPath = track.path;
     state.history = [track.path, ...state.history.filter((p) => p !== track.path)].slice(0, 50);
+    addSessionTracks([track.path], true);
 
     // Ensure track is in queue
     if (!state.queue.some((q) => q.path === track.path)) {
@@ -716,9 +728,32 @@
     showToast(labels[state.repeat]);
   }
 
+  function addSessionTracks(paths, moveToTop = false) {
+    if (!Array.isArray(paths) || !paths.length) return;
+    if (moveToTop) {
+      for (let i = paths.length - 1; i >= 0; i--) {
+        const p = paths[i];
+        if (!p) continue;
+        state.sessionTrackPaths = [p, ...state.sessionTrackPaths.filter((x) => x !== p)];
+      }
+    } else {
+      const existing = new Set(state.sessionTrackPaths);
+      for (const p of paths) {
+        if (!p || existing.has(p)) continue;
+        existing.add(p);
+        state.sessionTrackPaths.push(p);
+      }
+    }
+  }
+
   function updateVolumeUI() {
     const vol = engine.muted ? 0 : engine.volume;
+    const pct = Math.round(vol * 100);
     els.volumeSlider.value = String(engine.volume);
+    if (els.volumePercent) {
+      els.volumePercent.textContent = `${pct}%`;
+      els.volumePercent.classList.toggle('is-muted', engine.muted || pct === 0);
+    }
     els.volIconHigh.hidden = vol === 0 || vol < 0.5;
     els.volIconLow.hidden = vol === 0 || vol >= 0.5;
     els.volIconMute.hidden = vol > 0;
@@ -852,17 +887,29 @@
   }
 
   function renderSidebar() {
-    let source = state.library;
-    if (state.sidebarFilter === 'favorites') source = state.library.filter((t) => t.favorite);
-    else if (state.sidebarFilter === 'recent') {
-      source = state.history.map((p) => state.library.find((t) => t.path === p)).filter(Boolean);
+    let source = [];
+    if (state.sidebarFilter === 'favorites') {
+      source = state.library.filter((t) => t.favorite);
+    } else {
+      source = state.sessionTrackPaths
+        .map((p) => state.library.find((t) => t.path === p))
+        .filter(Boolean);
     }
 
     const filtered = source.filter(matchesSearch);
-    const labelMap = { all: 'TRACKS', favorites: 'FAVORITES', recent: 'RECENTLY PLAYED' };
-    els.sidebarLabel.textContent = labelMap[state.sidebarFilter] || 'TRACKS';
+    const labelMap = { current: 'CURRENT SESSION', favorites: 'FAVORITES' };
+    els.sidebarLabel.textContent = labelMap[state.sidebarFilter] || 'CURRENT SESSION';
     els.sidebarCount.textContent = String(filtered.length);
     els.libraryList.innerHTML = '';
+    if (els.sidebarEmptyTitle && els.sidebarEmptySub) {
+      if (state.sidebarFilter === 'favorites') {
+        els.sidebarEmptyTitle.textContent = 'No favorites yet';
+        els.sidebarEmptySub.textContent = 'Click the heart icon on any track to save it to Favorites.';
+      } else {
+        els.sidebarEmptyTitle.textContent = 'No tracks in this session yet';
+        els.sidebarEmptySub.textContent = 'Play a track or add audio files or a folder to populate Current.';
+      }
+    }
     els.sidebarEmpty.hidden = filtered.length > 0;
     filtered.forEach((t, i) => els.libraryList.appendChild(makeTrackRow(t, i, 'library')));
   }
@@ -1274,6 +1321,11 @@
   els.repeatBtn.addEventListener('click', cycleRepeat);
   els.muteBtn.addEventListener('click', toggleMute);
   els.volumeSlider.addEventListener('input', (e) => setVolume(e.target.value));
+  els.volumeSlider.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.05 : -0.05;
+    setVolume(Math.round((engine.volume + delta) * 100) / 100);
+  }, { passive: false });
   els.queueToggleBtn.addEventListener('click', () => setQueueOpen(!state.queueOpen));
   els.clearQueueBtn.addEventListener('click', () => { state.queue = []; renderQueue(); showToast('Queue cleared'); });
 
